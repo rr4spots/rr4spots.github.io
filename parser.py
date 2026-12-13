@@ -700,8 +700,8 @@ def parse_vk():
     # Строгая сортировка по timestamp убыванию (самые свежие даты всегда сверху)
     clean_spots.sort(key=lambda x: (int(x.get('timestamp') or 0)), reverse=True)
 
-    # Ограничиваем топ 3000 активных точек для быстродействия сети
-    clean_spots = clean_spots[:3000]
+    # Ограничиваем до 1000 самых свежих точек (~1 месяц по всем водоёмам) для быстрой загрузки с мобильных сетей
+    clean_spots = clean_spots[:1000]
 
     with open(spots_file, 'w', encoding='utf-8') as f:
         json.dump(clean_spots, f, ensure_ascii=False, separators=(',', ':'))

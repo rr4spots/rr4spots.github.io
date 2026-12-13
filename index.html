@@ -980,6 +980,8 @@
 
     </div>
 
+    <div id="sync-status" role="status" aria-live="polite" style="display:none; text-align:center; color:#8f95b2; font-size:0.88em; font-weight:600; margin:-20px auto 18px; padding:6px 14px;"></div>
+
     <div class="container" id="spots-container"></div>
 
     <div class="load-more-container">
@@ -1171,7 +1173,7 @@
         // --- ЗАГРУЗКА ПРОВЕРЕННЫХ ТОЧЕК ---
         async function loadVerified() {
             try {
-                const response = await fetch('verified.json?v=' + Date.now(), { cache: 'no-cache' });
+                const response = await fetch('verified.json', { cache: 'no-cache' });
                 if (!response.ok) return;
                 const verifiedSpots = await response.json();
                 
@@ -1336,8 +1338,8 @@
             return clean;
         }
 
-        // --- Быстрый IndexedDB кэш для мгновенной загрузки сайта (0.05 сек) ---
-        const SPOTS_DB_NAME = 'rr4spots_cache_v6';
+        // --- Быстрый IndexedDB кэш для мгновенной загрузки сайта ---
+        const SPOTS_DB_NAME = 'rr4spots_cache_v7';
         const SPOTS_DB_STORE = 'spots_store';
 
         function openSpotsDB() {
@@ -1387,111 +1389,163 @@
             }
         }
 
+        function normalizeAndSortSpots(list) {
+            const filtered = list.filter(s => {
+                if (!s) return false;
+                if (s.id === 'tg_feef46abbe17' || s.id === 'tg_8c5c9204bbee' || s.id === 'tg_0ebfa0d0f760' || s.coordinates === '1' || s.coordinates === 'wdad' || String(s.id).startsWith('ft_')) {
+                    return false;
+                }
+                const wb = s.waterbody || "";
+                if (!wb || wb === "Не указан" || wb.toLowerCase() === "видео") return false;
+                const desc = (s.description || "").toLowerCase();
+                if (desc.includes("новое видео") || desc.includes("лайт аккаунт") || desc.includes("портмоне") || desc.includes("кубок большого медведя") || desc.includes("на стрим") || desc.includes("приглашают")) return false;
+                if (["500:700", "6:30", "7:43", "3:5", "302:4", "18:00", "19:00", "01:00", "09:10"].includes(s.coordinates)) return false;
+                return true;
+            });
+
+            for (const s of filtered) {
+                if (s.timestamp) {
+                    const d = new Date(Number(s.timestamp) * 1000);
+                    if (!isNaN(d.getTime())) {
+                        s.date = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+                    }
+                }
+                s.waterbody = sanitizeCleanWb(s.waterbody);
+                s.description = sanitizeCleanText(s.description);
+                if (s.coordinates && /^\d{1,3}\s*[- ]\s*\d{1,3}$/.test(s.coordinates)) {
+                    s.coordinates = s.coordinates.replace(/[- ]+/, ':');
+                }
+            }
+
+            filtered.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+            return filtered;
+        }
+
+        function setSyncStatus(text) {
+            const el = document.getElementById('sync-status');
+            if (!el) return;
+            if (!text) {
+                el.style.display = 'none';
+                el.textContent = '';
+            } else {
+                el.textContent = text;
+                el.style.display = 'block';
+            }
+        }
+
+        async function mergeBotSpotsInBackground() {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000);
+                const tgResponse = await fetch('https://rf4-spots.pronk211rf4.workers.dev/api/points', {
+                    cache: 'no-cache',
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                if (!tgResponse.ok) return;
+
+                const tgData = await tgResponse.json();
+                if (!tgData || !Array.isArray(tgData.points)) return;
+
+                const existingIds = new Set(allSpots.map(s => String(s.id)));
+                let added = 0;
+                for (const pt of tgData.points) {
+                    const coords = String(pt.coordinates || '').trim();
+                    if (pt.id === '8c5c9204bbee' || pt.id === 'feef46abbe17' || pt.id === '0ebfa0d0f760' || !coords || coords === '1' || !coords.includes(':')) {
+                        continue;
+                    }
+                    const tgId = 'tg_' + pt.id;
+                    if (!existingIds.has(tgId)) {
+                        let ts = Math.floor(Date.now() / 1000);
+                        let dateStr = new Date().toLocaleDateString('ru-RU');
+                        if (pt.approved_at) {
+                            const d = new Date(pt.approved_at);
+                            if (!isNaN(d.getTime())) {
+                                ts = Math.floor(d.getTime() / 1000);
+                                dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+                            }
+                        }
+                        allSpots.unshift({
+                            id: tgId,
+                            timestamp: ts,
+                            date: dateStr,
+                            waterbody: pt.waterbody || "",
+                            tag: pt.goal_label || "Трофей",
+                            coordinates: pt.coordinates || "",
+                            description: pt.site_text || pt.description || "",
+                            images: pt.photos || [],
+                            likes: 50,
+                            views: 200
+                        });
+                        added++;
+                    }
+                }
+
+                if (added > 0) {
+                    allSpots = normalizeAndSortSpots(allSpots);
+                    setCachedSpots(allSpots);
+                    renderSpots(true);
+                }
+            } catch (e) {
+                // Игнорируем таймаут/блокировку workers.dev на мобильной сети, не тормозя основной сайт
+            }
+        }
+
         async function loadSpots() {
             let hasLoadedFromCache = false;
+            let cachedHeadKey = '';
 
-            // 1. Мгновенная отрисовка из кэша (0.05 сек)
+            // 1. Мгновенная отрисовка из кэша, пока параллельно проверяем свежую базу
             try {
                 const cached = await getCachedSpots();
                 if (cached && Array.isArray(cached) && cached.length > 0) {
                     allSpots = cached;
+                    cachedHeadKey = `${cached[0]?.id || ''}_${cached.length}`;
                     renderSpots(true);
                     checkSharedSpot();
                     hasLoadedFromCache = true;
+                    setSyncStatus('🔄 Проверяем свежие точки...');
                 }
             } catch (e) {
                 console.warn('Кэш IndexedDB недоступен:', e);
             }
 
-            // 2. Сетевая загрузка свежих данных
+            // 2. Быстрая загрузка основной базы (без блокировки на внешний Cloudflare Worker!)
             try {
-                const [response, tgResponse] = await Promise.all([
-                    fetch('spots.json?v=' + Date.now(), { cache: 'no-cache' }),
-                    fetch('https://rf4-spots.pronk211rf4.workers.dev/api/points?v=' + Date.now(), { cache: 'no-cache' }).catch(() => null)
-                ]);
+                if (!hasLoadedFromCache) {
+                    setSyncStatus('🔄 Загружаем свежие точки...');
+                }
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                const response = await fetch('spots.json', { cache: 'no-cache', signal: controller.signal });
+                clearTimeout(timeoutId);
 
                 if (!response.ok) {
                     if (!hasLoadedFromCache) throw new Error('HTTP ' + response.status);
+                    setSyncStatus('');
                     return;
                 }
-                allSpots = await response.json();
-                allSpots = allSpots.filter(s => s && s.id !== 'tg_feef46abbe17' && s.id !== 'tg_8c5c9204bbee' && s.id !== 'tg_0ebfa0d0f760' && s.coordinates !== '1' && s.coordinates !== 'wdad' && !String(s.id).startsWith('ft_'));
 
-                // Подмешиваем свежие одобренные точки из Telegram бота в реальном времени
-                if (tgResponse && tgResponse.ok) {
-                    try {
-                        const tgData = await tgResponse.json();
-                        if (tgData && tgData.points && Array.isArray(tgData.points)) {
-                            const existingIds = new Set(allSpots.map(s => String(s.id)));
-                            for (const pt of tgData.points) {
-                                const coords = String(pt.coordinates || '').trim();
-                                if (pt.id === '8c5c9204bbee' || pt.id === 'feef46abbe17' || pt.id === '0ebfa0d0f760' || !coords || coords === '1' || !coords.includes(':')) {
-                                    continue; // Игнорируем тестовые точки
-                                }
-                                const tgId = 'tg_' + pt.id;
-                                if (!existingIds.has(tgId)) {
-                                    let ts = Math.floor(Date.now() / 1000);
-                                    let dateStr = new Date().toLocaleDateString('ru-RU');
-                                    if (pt.approved_at) {
-                                        const d = new Date(pt.approved_at);
-                                        if (!isNaN(d.getTime())) {
-                                            ts = Math.floor(d.getTime() / 1000);
-                                            dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-                                        }
-                                    }
+                const freshSpots = normalizeAndSortSpots(await response.json());
+                const freshHeadKey = `${freshSpots[0]?.id || ''}_${freshSpots.length}`;
 
-                                    allSpots.unshift({
-                                        id: tgId,
-                                        timestamp: ts,
-                                        date: dateStr,
-                                        waterbody: pt.waterbody || "",
-                                        tag: pt.goal_label || "Трофей",
-                                        coordinates: pt.coordinates || "",
-                                        description: pt.site_text || pt.description || "",
-                                        images: pt.photos || [],
-                                        likes: 50,
-                                        views: 200
-                                    });
-                                }
-                            }
-                        }
-                    } catch (e) {
-                        console.log('TG spots merge notice:', e);
-                    }
-                }
-                
-                // Клиентская очистка от рекламных каналов, мусора, битых водоёмов и строгая синхронизация дат
-                allSpots = allSpots.filter(s => {
-                    const wb = s.waterbody || "";
-                    if (!wb || wb === "Не указан" || wb.toLowerCase() === "видео") return false;
-                    const desc = (s.description || "").toLowerCase();
-                    if (desc.includes("новое видео") || desc.includes("лайт аккаунт") || desc.includes("портмоне") || desc.includes("кубок большого медведя") || desc.includes("на стрим") || desc.includes("приглашают")) return false;
-                    if (["500:700", "6:30", "7:43", "3:5", "302:4", "18:00", "19:00", "01:00", "09:10"].includes(s.coordinates)) return false;
-                    return true;
-                });
+                allSpots = freshSpots;
+                setCachedSpots(allSpots);
 
-                for (const s of allSpots) {
-                    if (s.timestamp) {
-                        const d = new Date(Number(s.timestamp) * 1000);
-                        if (!isNaN(d.getTime())) {
-                            s.date = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-                        }
-                    }
-                    s.waterbody = sanitizeCleanWb(s.waterbody);
-                    s.description = sanitizeCleanText(s.description);
-                    if (s.coordinates && /^\d{1,3}\s*[- ]\s*\d{1,3}$/.test(s.coordinates)) {
-                        s.coordinates = s.coordinates.replace(/[- ]+/, ':');
+                if (!hasLoadedFromCache || freshHeadKey !== cachedHeadKey) {
+                    renderSpots(true);
+                    if (!modal.classList.contains('active')) {
+                        checkSharedSpot();
                     }
                 }
 
-                // Строгая хронологическая сортировка: свежие сверху
-                allSpots.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
-                setCachedSpots(allSpots); // Сохраняем чистые данные в IndexedDB
-                renderSpots(true);
-                
-                checkSharedSpot();
+                setSyncStatus('');
+
+                // 3. Фоновая подгрузка точек из бота с таймаутом 3с (не задерживает рендер)
+                mergeBotSpotsInBackground();
 
             } catch (error) {
+                setSyncStatus('');
                 if (!hasLoadedFromCache) {
                     document.getElementById('spots-container').innerHTML = '<p style="text-align:center; color:#888;">Не удалось загрузить данные.</p>';
                 }
