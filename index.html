@@ -4,11 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="CzV_gsBQE9wpS7G8sEwTBFilyO7NxN8YWnrpg-WMuCI" />
-    <title>РР4 - Актуальные точки клёва</title>
-    <meta name="description" content="Самые свежие точки клева для игры Русская Рыбалка 4. Координаты, клипсы, сборки и наживки для фарма и ловли трофеев на всех водоемах.">
-    <meta name="keywords" content="рр4, русская рыбалка 4, точки клева рр4, координаты рр4, фарм рр4, трофеи рр4, где клюет в рр4">
+    <title>RR4 Spots — Актуальные точки клёва Русская Рыбалка 4 (РР4)</title>
+    <meta name="description" content="Свежие точки клёва для игры Русская Рыбалка 4 (РР4): точные координаты, клипсы, глубины, сборки и наживки для фарма серебра и ловли трофеев по всем 18 водоёмам.">
+    <meta name="keywords" content="рр4, русская рыбалка 4, точки клева рр4, координаты рр4, фарм рр4, трофеи рр4, где клюет в рр4, сборки рр4">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="theme-color" content="#080a12">
+    <link rel="canonical" href="https://rr4spots.github.io/">
+    <link rel="alternate" hreflang="ru" href="https://rr4spots.github.io/">
+    <link rel="alternate" hreflang="x-default" href="https://rr4spots.github.io/">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-    <script src="https://embed.twitch.tv/embed/v1.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -674,16 +680,190 @@
                 font-size: 24px; 
                 background: rgba(11, 12, 16, 0.8); 
             }
+            .seo-info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* --- СПРАВОЧНИК И FAQ (SEO / GEO) --- */
+        .seo-info-section {
+            max-width: 1400px;
+            margin: 20px auto 30px;
+            padding: 0 20px;
+        }
+        .seo-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .seo-card {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .seo-card h2 {
+            margin: 0 0 12px;
+            font-size: 1.2em;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .seo-card h2 span { color: #5b61ff; }
+        .seo-card p {
+            margin: 0 0 12px;
+            color: #9ca0ad;
+            font-size: 0.94em;
+            line-height: 1.65;
+        }
+        .seo-waterbodies-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 12px;
+        }
+        .seo-wb-chip {
+            font-size: 0.8em;
+            font-weight: 600;
+            color: #b7bad0;
+            background: rgba(91, 97, 255, 0.08);
+            border: 1px solid rgba(91, 97, 255, 0.18);
+            border-radius: 999px;
+            padding: 4px 10px;
+        }
+        .faq-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .faq-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 12px 15px;
+        }
+        .faq-item summary {
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95em;
+            color: #e4e6f0;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::after {
+            content: '+';
+            color: #5b61ff;
+            font-weight: 800;
+            font-size: 1.15em;
+        }
+        .faq-item[open] summary::after { content: '−'; }
+        .faq-item p {
+            margin: 10px 0 0;
+            font-size: 0.9em;
+            color: #9ca0ad;
+            line-height: 1.6;
         }
     </style>
     <link rel="icon" type="image/png" href="favicon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://rr4spots.github.io/">
     <meta property="og:site_name" content="RR4 Spots">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="RR4 Spots — Актуальные точки клёва Русская Рыбалка 4 (РР4)">
+    <meta property="og:description" content="Свежие координаты клёва, клипсы, сборки и наживки для фарма и ловли трофеев по всем 18 водоёмам РР4. Обновление каждые 2 часа.">
+    <meta property="og:image" content="https://rr4spots.github.io/assets/og-cover.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="RR4 Spots — актуальные точки клёва для Русской Рыбалки 4">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="RR4 Spots — Актуальные точки клёва Русская Рыбалка 4">
+    <meta name="twitter:description" content="Координаты, клипсы, сборки, наживки и трофеи по всем водоёмам РР4.">
+    <meta name="twitter:image" content="https://rr4spots.github.io/assets/og-cover.png">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "RR4 SPOTS",
-      "url": "https://rr4spots.github.io/"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://rr4spots.github.io/#website",
+          "name": "RR4 Spots",
+          "alternateName": "Точки клёва РР4",
+          "url": "https://rr4spots.github.io/",
+          "inLanguage": "ru",
+          "description": "Агрегатор актуальных точек клёва для игры Русская Рыбалка 4: координаты, клипсы, сборки и наживки по всем водоёмам.",
+          "publisher": { "@id": "https://rr4spots.github.io/#organization" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://rr4spots.github.io/#organization",
+          "name": "RR4 Spots",
+          "url": "https://rr4spots.github.io/",
+          "email": "reqm321@gmail.com",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://rr4spots.github.io/favicon.png"
+          },
+          "sameAs": [
+            "https://t.me/rr4spotsbot"
+          ]
+        },
+        {
+          "@type": "CollectionPage",
+          "@id": "https://rr4spots.github.io/#webpage",
+          "url": "https://rr4spots.github.io/",
+          "name": "Актуальные точки клёва для Русской Рыбалки 4 (РР4)",
+          "inLanguage": "ru",
+          "isPartOf": { "@id": "https://rr4spots.github.io/#website" },
+          "about": {
+            "@type": "VideoGame",
+            "name": "Русская Рыбалка 4",
+            "alternateName": "Russian Fishing 4"
+          },
+          "description": "Ежедневно обновляемая база координат, клипс, сборок, приманок и наживок для всех 18 водоёмов Русской Рыбалки 4."
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Как часто обновляются точки клёва на RR4 Spots?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "База точек автоматически обновляется каждые 2 часа: парсер собирает свежие отчёты с координатами из активных сообществ ВКонтакте, Telegram-каналов и заявок игроков через бота @rr4spotsbot."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Какие данные есть в каждой карточке точки РР4?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "В карточке указаны водоём, цель (Трофей, Фарм, Высед или Обычная точка), точные координаты заброса (или банка/яма для морских локаций), дата отчёта, описание снасти, клипсы, наживки или приманки и скриншоты улова."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Как добавить свою точку клёва на сайт?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Нажмите кнопку «Предложить точку» в шапке сайта или перейдите в Telegram-бот @rr4spotsbot, укажите водоём, координаты, наживку и прикрепите скриншоты — после модерации точка сразу появится в ленте."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Что попадает в блок «Проверенные точки»?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "В блок «Проверенные точки» автоматически попадают ТОП-3 отчёта за последние 7 дней с наибольшим откликом рыболовов."
+              }
+            }
+          ]
+        }
+      ]
     }
     </script>
 <script type="text/javascript">
@@ -701,7 +881,7 @@
 <body>
 
     <div id="twitch-widget">
-        <div class="twitch-header" onclick="toggleTwitch()">
+        <div class="twitch-header" onclick="toggleTwitch()" role="button" tabindex="0" aria-label="Свернуть или развернуть плеер стрима">
             <div class="twitch-title">
                 <span class="live-dot"></span>
                 Прямой эфир
@@ -711,10 +891,11 @@
         <div class="twitch-body" id="twitch-embed"></div>
     </div>
 
-    <nav class="navbar">
+    <header>
+    <nav class="navbar" aria-label="Основная навигация">
         <div class="nav-left">
             <a href="https://t.me/rr4spotsbot" target="_blank" rel="noopener noreferrer" class="support-btn" title="Предложить точку в Telegram">
-                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.197 1.006.128.832.942z"/>
                 </svg>
                 <span class="btn-text-full">Предложить точку</span>
@@ -726,7 +907,7 @@
         </div>
         <div class="nav-right">
             <a href="https://www.donationalerts.com/r/Ribak_Pinagor" target="_blank" rel="noopener noreferrer" class="support-btn" title="Поддержать проект">
-                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
                 </svg>
                 <span class="btn-text-full">Поддержать</span>
@@ -734,23 +915,25 @@
             </a>
         </div>
     </nav>
+    </header>
 
+    <main>
     <section class="hero">
-        <h1>Все cамые свежие точки<br>для <span class="highlight">РР4</span></h1>
+        <h1>Все самые свежие точки<br>для <span class="highlight">РР4</span></h1>
     </section>
 
-    <div class="verified-section" id="verified-section" style="display:none;">
+    <section class="verified-section" id="verified-section" style="display:none;" aria-label="Проверенные точки за 7 дней">
         <div class="verified-header">
             <h2>Проверенные <span class="v-accent">точки</span></h2>
         </div>
         <p class="verified-subtitle">ТОП-3 точки с наибольшим количеством лайков за последние 7 дней</p>
         <div class="verified-grid" id="verified-grid"></div>
-    </div>
+    </section>
 
     <div class="filter-section">
         
         <div class="custom-select-wrapper" id="custom-select-wb">
-            <div class="custom-select-trigger">
+            <div class="custom-select-trigger" role="button" tabindex="0" aria-label="Выбор водоёма" aria-haspopup="listbox">
                 <span id="custom-select-text-wb">Все водоемы</span>
                 <span class="arrow">▼</span>
             </div>
@@ -778,7 +961,7 @@
         </div>
 
         <div class="custom-select-wrapper" id="custom-select-tag">
-            <div class="custom-select-trigger">
+            <div class="custom-select-trigger" role="button" tabindex="0" aria-label="Выбор цели ловли" aria-haspopup="listbox">
                 <span id="custom-select-text-tag">Любая цель</span>
                 <span class="arrow">▼</span>
             </div>
@@ -792,7 +975,7 @@
         </div>
 
         <div class="search-wrapper">
-            <input type="text" id="search-input" class="custom-search-input" placeholder="Поиск по рыбе...">
+            <input type="text" id="search-input" class="custom-search-input" placeholder="Поиск по рыбе..." aria-label="Поиск точек клёва по названию рыбы, наживке или координатам">
         </div>
 
     </div>
@@ -803,20 +986,71 @@
         <button id="load-more-btn" class="btn-main">Показать еще</button>
     </div>
 
-    <div class="footer-text">
-        © 2026 RR4 Spots. Сайт носит информационный характер и не является официальным ресурсом Русской Рыбалки 4. почта для связи:reqm321@gmail.com .<br>
-        <a href="policy.html" target="_blank">Политика конфиденциальности</a> | <a href="terms.html" target="_blank">Пользовательское соглашение</a>
-    </div>
+    <section class="seo-info-section" aria-label="Справочник водоёмов и частые вопросы">
+        <div class="seo-info-grid">
+            <article class="seo-card">
+                <h2>База точек клёва <span>Русская Рыбалка 4</span></h2>
+                <p><strong>RR4 Spots</strong> собирает актуальные отчёты рыболовов из активных сообществ ВКонтакте, Telegram-каналов и заявок через бота <a href="https://t.me/rr4spotsbot" target="_blank" rel="noopener noreferrer" style="color:#5b61ff;text-decoration:none;">@rr4spotsbot</a>. Карточки обновляются каждые 2 часа, объединяются от дублей и очищаются от рекламы, чтобы вы сразу видели координаты, клипсу, наживку, прикорм и скриншоты садка или сборки.</p>
+                <div class="seo-waterbodies-list" aria-label="Поддерживаемые водоёмы">
+                    <span class="seo-wb-chip">оз. Комариное</span>
+                    <span class="seo-wb-chip">оз. Лосиное</span>
+                    <span class="seo-wb-chip">р. Вьюнок</span>
+                    <span class="seo-wb-chip">оз. Старый Острог</span>
+                    <span class="seo-wb-chip">р. Белая</span>
+                    <span class="seo-wb-chip">оз. Куори</span>
+                    <span class="seo-wb-chip">оз. Медвежье</span>
+                    <span class="seo-wb-chip">р. Волхов</span>
+                    <span class="seo-wb-chip">р. Северский Донец</span>
+                    <span class="seo-wb-chip">р. Сура</span>
+                    <span class="seo-wb-chip">Ладожское оз.</span>
+                    <span class="seo-wb-chip">оз. Янтарное</span>
+                    <span class="seo-wb-chip">Ладожский архипелаг</span>
+                    <span class="seo-wb-chip">р. Ахтуба</span>
+                    <span class="seo-wb-chip">оз. Медное</span>
+                    <span class="seo-wb-chip">р. Нижняя Тунгуска</span>
+                    <span class="seo-wb-chip">р. Яма</span>
+                    <span class="seo-wb-chip">Норвежское море</span>
+                </div>
+            </article>
+            <article class="seo-card">
+                <h2>Частые вопросы <span>(FAQ)</span></h2>
+                <div class="faq-list">
+                    <details class="faq-item" open>
+                        <summary>Как часто обновляются точки клёва на RR4 Spots?</summary>
+                        <p>База точек автоматически обновляется каждые 2 часа: парсер собирает свежие отчёты с координатами из активных сообществ ВКонтакте, Telegram-каналов и заявок игроков через бота @rr4spotsbot.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Какие данные есть в каждой карточке точки РР4?</summary>
+                        <p>В карточке указаны водоём, цель (Трофей, Фарм, Высед или Обычная точка), точные координаты заброса (или банка/яма для морских локаций), дата отчёта, описание снасти, клипсы, наживки или приманки и скриншоты улова.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Как добавить свою точку клёва на сайт?</summary>
+                        <p>Нажмите кнопку «Предложить точку» в шапке сайта или перейдите в Telegram-бот @rr4spotsbot, укажите водоём, координаты, наживку и прикрепите скриншоты — после модерации точка сразу появится в ленте.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Что попадает в блок «Проверенные точки»?</summary>
+                        <p>В блок «Проверенные точки» автоматически попадают ТОП-3 отчёта за последние 7 дней с наибольшим откликом рыболовов.</p>
+                    </details>
+                </div>
+            </article>
+        </div>
+    </section>
+    </main>
+
+    <footer class="footer-text">
+        © 2026 RR4 Spots. Сайт носит информационный характер и не является официальным ресурсом Русской Рыбалки 4. Почта для связи: <a href="mailto:reqm321@gmail.com">reqm321@gmail.com</a>.<br>
+        <a href="policy.html" target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a> | <a href="terms.html" target="_blank" rel="noopener noreferrer">Пользовательское соглашение</a>
+    </footer>
 
     <div class="modal-overlay" id="modal-overlay">
         <div class="modal-content">
-            <span class="close-modal" id="close-modal">&times;</span>
+            <span class="close-modal" id="close-modal" role="button" tabindex="0" aria-label="Закрыть окно">&times;</span>
             <div class="modal-body">
                 <div class="gallery-container">
-                    <button class="nav-btn prev-btn" id="prev-btn">&#10094;</button>
+                    <button class="nav-btn prev-btn" id="prev-btn" aria-label="Предыдущее фото">&#10094;</button>
                     <img src="" alt="Скриншот РР4" class="main-img" id="main-modal-img" title="Кликните для увеличения">
                     <img src="assets/watermark_opt.png" id="gallery-watermark" class="gallery-watermark" alt="RR4 SPOTS">
-                    <button class="nav-btn next-btn" id="next-btn">&#10095;</button>
+                    <button class="nav-btn next-btn" id="next-btn" aria-label="Следующее фото">&#10095;</button>
                     <div class="thumbnails-container" id="thumbnails-container"></div>
                 </div>
                 <div class="info-panel">
@@ -843,11 +1077,11 @@
     </div>
 
     <div class="lightbox-overlay" id="lightbox-overlay">
-        <span class="lightbox-close" id="lightbox-close">&times;</span>
-        <button class="lightbox-btn lightbox-prev" id="lightbox-prev">&#10094;</button>
-        <img src="" class="lightbox-img" id="lightbox-img">
+        <span class="lightbox-close" id="lightbox-close" role="button" tabindex="0" aria-label="Закрыть просмотр фото">&times;</span>
+        <button class="lightbox-btn lightbox-prev" id="lightbox-prev" aria-label="Предыдущее фото">&#10094;</button>
+        <img src="" alt="Увеличенный скриншот точки РР4" class="lightbox-img" id="lightbox-img">
         <img src="assets/watermark_opt.png" id="lightbox-watermark" class="gallery-watermark" alt="RR4 SPOTS">
-        <button class="lightbox-btn lightbox-next" id="lightbox-next">&#10095;</button>
+        <button class="lightbox-btn lightbox-next" id="lightbox-next" aria-label="Следующее фото">&#10095;</button>
     </div>
 
     <script>
@@ -867,7 +1101,22 @@
         }
 
         let twitchPlayer = null;
+        let twitchScriptPromise = null;
         let isOnline = false;
+
+        function loadTwitchEmbedScript() {
+            if (window.Twitch && window.Twitch.Embed) return Promise.resolve();
+            if (twitchScriptPromise) return twitchScriptPromise;
+            twitchScriptPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://embed.twitch.tv/embed/v1.js';
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('Twitch embed load failed'));
+                document.body.appendChild(s);
+            });
+            return twitchScriptPromise;
+        }
 
         function toggleTwitch() {
             const widget = document.getElementById('twitch-widget');
@@ -889,7 +1138,9 @@
                     return;
                 }
 
-                if (!twitchPlayer) {
+                await loadTwitchEmbedScript();
+
+                if (!twitchPlayer && window.Twitch && window.Twitch.Embed) {
                     twitchPlayer = new Twitch.Embed("twitch-embed", {
                         width: 400,
                         height: 225,
@@ -941,8 +1192,9 @@
                     card.className = 'verified-card';
                     
                     const safeImgSrc = spot.images && spot.images.length > 0 && isSafeUrl(spot.images[0]) ? spot.images[0] : null;
+                    const wbAlt = escapeHtml(spot.waterbody || 'РР4');
                     const previewHtml = safeImgSrc
-                        ? `<img src="${escapeHtml(safeImgSrc)}" class="verified-preview" alt="Превью">`
+                        ? `<img src="${escapeHtml(safeImgSrc)}" class="verified-preview" alt="Точка клёва ${wbAlt}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=&quot;no-photo&quot;>Фото недоступно</div>'">`
                         : `<div class="no-photo">Нет фото</div>`;
 
                     const displayTag = escapeHtml(spot.tag || 'Обычная');
@@ -1292,8 +1544,9 @@
                 card.className = 'spot-card';
                 
                 const safeImgSrc = spot.images && spot.images.length > 0 && isSafeUrl(spot.images[0]) ? spot.images[0] : null;
+                const wbAlt = escapeHtml(spot.waterbody || 'РР4');
                 const previewImgHtml = safeImgSrc
-                    ? `<img src="${escapeHtml(safeImgSrc)}" class="preview-img" alt="Превью">`
+                    ? `<img src="${escapeHtml(safeImgSrc)}" class="preview-img" alt="Скриншот клёва ${wbAlt} ${escapeHtml(spot.coordinates || '')}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=&quot;no-photo&quot;>Фото недоступно</div>'">`
                     : `<div class="no-photo">Нет фото</div>`;
 
                 const displayTag = escapeHtml(spot.tag || "Обычная");
@@ -1510,7 +1763,12 @@
         lightboxPrevBtn.onclick = (e) => { e.stopPropagation(); navigateImages(-1); };
         lightboxNextBtn.onclick = (e) => { e.stopPropagation(); navigateImages(1); };
 
-        document.addEventListener('keydown', (e) => { 
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button') {
+                e.preventDefault();
+                e.target.click();
+                return;
+            }
             if (e.key === 'Escape') {
                 if (lightbox.classList.contains('active')) {
                     closeLightboxFn();

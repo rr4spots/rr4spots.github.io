@@ -4,26 +4,47 @@ import re
 import os
 import time
 import html
-from datetime import datetime
+from datetime import datetime, timezone
 
 VK_TOKEN = os.environ.get("VK_TOKEN")
 
 # Список качественных активных групп ВК по РР4 (БЕЗ rf4map, без мертвых пабликов):
 VK_GROUPS = [
     "rr4pepper",       # Перчик РР4 (крупнейшее активное сообщество)
-    "rr4trophy",       # РР4 Трофеи (активные отчёты по водоёмам с клипсами)
-    "pp4wikipedia",   # Википедия рыболова (старейшая активная база знаний)
-    "rr4mestakleva",  # Места клёва РР4 (актуальные посты)
-    "pp4farmtrof",    # Фарм Троф (ежедневные отчеты)
-    "psixgamerr4",    # Psix Game — новая активная группа (актуальные точки)
-    "mut9iulive"      # МитяйLive (5k+ постов, точки и сборки)
+    "pp4wikipedia",    # Википедия рыболова (148k+ участников, десятки постов в день)
+    "rr4mestakleva",   # Места клёва РР4 (ежедневные отчёты)
+    "marolinik",       # Marolinik (ежедневные отчёты со сборками и 3-6 фото)
+    "nastena_k25",     # Записки ведьмы РР4 Nastena_k25 (6-9+ постов в день)
+    "psixgamerr4",     # Psix Game (периодические точки через API)
+    "mityailive",      # МитяйLive (новая группа)
+    "mut9iulive"       # МитяйLive (архивные посты)
 ]
 
 # Открытые каналы Telegram по РР4 для парсинга через публичное веб-зеркало (t.me/s/...):
 TG_CHANNELS = [
-    "rf4crazyft",       # Crazy F&T (42k+ участников, ежедневные отчеты, точки и трофеи)
-    "RussianFishRR4"    # ВСЕ Точки клёва РР4 (бот-агрегатор точек по водоемам)
+    "rf4crazyft",          # Crazy F&T (~10.7 постов/день)
+    "RussianFishRR4",      # ВСЕ Точки клёва РР4 (~12.4 постов/день)
+    "Russian_FishRR4",     # Русская рыбалка Точки клёва (~9.1 постов/день)
+    "RF4_Vkluchite_klev"   # Включите клёв! (~9.0 постов/день, каждый час)
 ]
+
+SPAM_WORDS = [
+    "розыгрыш", "призовое место", "призовые места", "барахолка",
+    "купить", "промокод", "скидка", "скидки", "купон",
+    "портмоне", "кожа", "пошив", "доставка", "турнир", "кубок большого медведя",
+    "новое видео:", "лайт аккаунт", "перезагрузка сервера",
+    "профилактические работы", "технические работы", "праздничном стриме",
+    "на стрим", "на стриме", "приглашают на стрим", "приглашают тебя на стрим",
+    "стрим!", "erid:"
+]
+
+IGNORE_TAGS = {
+    'трофей', 'фарм', 'гайд', 'сборка', 'вопрос', 'местаклева', 'рр4', 'rr4',
+    'rf4', 'pp4', 'pp4farmtrof', 'rr4pepper', 'pp4wikipedia', 'psixgamerr4',
+    'mut9iulive', 'mityailive', 'rf4crazyft', 'crazyft', 'rr4trophy',
+    'russianfishrr4', 'russian_fishrr4', 'rf4_vkluchite_klev', 'marolinik',
+    'nastena_k25', 'русскаярыбалка4', 'рыбалка', 'точкиклева'
+}
 
 def parse_tg_views(val):
     if not val:
@@ -48,21 +69,192 @@ def normalize_wb(name):
     if "лосин" in n: return "оз. Лосиное"
     if "вьюн" in n: return "р. Вьюнок"
     if "острог" in n: return "оз. Старый Острог"
-    if "бела" in n or "белая" in n: return "р. Белая"
+    if "бела" in n or "белая" in n or "белой" in n: return "р. Белая"
     if "куори" in n: return "оз. Куори"
-    if "медное" in n: return "оз. Медное"
+    if "медн" in n: return "оз. Медное"
     if "медвеж" in n: return "оз. Медвежье"
     if "волхов" in n: return "р. Волхов"
-    if "донец" in n: return "р. Северский Донец"
-    if "сура" in n or "суру" in n: return "р. Сура"
+    if "донец" in n or "донц" in n: return "р. Северский Донец"
+    if "сура" in n or "суру" in n or "суре" in n or "суры" in n: return "р. Сура"
     if "архипелаг" in n: return "Ладожский архипелаг"
-    if "ладожск" in n or "ладога" in n: return "Ладожское оз."
+    if "ладожск" in n or "ладог" in n: return "Ладожское оз."
     if "янтар" in n: return "оз. Янтарное"
     if "ахтуб" in n: return "р. Ахтуба"
     if "тунгус" in n: return "р. Нижняя Тунгуска"
-    if "яма" in n or "яму" in n: return "р. Яма"
     if "норвеж" in n or "море" in n or "банка" in n: return "Норвежское море"
+    if "яма" in n or "яму" in n or "яме" in n: return "р. Яма"
     return "Не указан"
+
+def detect_waterbody(raw_text):
+    """Определяет водоём по явному полю, хэштегам или упоминанию в тексте."""
+    if not raw_text:
+        return "Не указан"
+
+    # 1. Явное указание в полях Водоём / Локация / Карта
+    wb_match = re.search(r'(?:Водо[её]м|Локация|Карта)\s*[:\-–]\s*([^|\n\r]+)', raw_text, re.IGNORECASE)
+    if wb_match:
+        wb_temp = re.sub(r'@[a-zA-Z0-9_]+', '', wb_match.group(1))
+        wb_temp = re.sub(r'#[a-zA-Zа-яА-ЯёЁ0-9_]+', '', wb_temp).strip()
+        if wb_temp and wb_temp != "-" and len(wb_temp) > 1 and not any(x in wb_temp.lower() for x in ["водоем", "не указан"]):
+            norm = normalize_wb(wb_temp)
+            if norm != "Не указан":
+                return norm
+
+    # 2. Хэштеги (проверяем каждый тег, не останавливаясь на #щука или #карп)
+    tags = re.findall(r'#([a-zа-яё0-9_]+)', raw_text.lower())
+    for tag in tags:
+        clean_tag = tag.replace('rf4_', '').replace('pp4_', '').replace('rr4_', '')
+        if clean_tag not in IGNORE_TAGS:
+            norm = normalize_wb(clean_tag)
+            if norm != "Не указан":
+                return norm
+
+    # 3. Запасной поиск по тексту поста (без ссылок и @упоминаний)
+    text_low = re.sub(r'https?://\S+|@[a-zA-Z0-9_]+', ' ', raw_text).lower()
+    text_patterns = [
+        (r'комарин', "оз. Комариное"),
+        (r'лосин', "оз. Лосиное"),
+        (r'вьюн', "р. Вьюнок"),
+        (r'острог', "оз. Старый Острог"),
+        (r'(?:р\.?\s*|река\s+|оз\.?\s*)бел(?:ая|ой|ую)', "р. Белая"),
+        (r'куори', "оз. Куори"),
+        (r'медн(?:ое|ом|ого|ому)', "оз. Медное"),
+        (r'медвеж', "оз. Медвежье"),
+        (r'волхов', "р. Волхов"),
+        (r'(?:северск\w*\s+дон[ец]|(?:\b|на\s+|р\.?\s*)дон(?:ец|ца|це|цу)\b)', "р. Северский Донец"),
+        (r'(?:(?:\b|на\s+|р\.?\s*)сур[аеуы]\b)', "р. Сура"),
+        (r'архипелаг', "Ладожский архипелаг"),
+        (r'(?:ладожск|(?:\b|на\s+)ладог[аеуи]\b)', "Ладожское оз."),
+        (r'янтар', "оз. Янтарное"),
+        (r'ахтуб', "р. Ахтуба"),
+        (r'тунгус', "р. Нижняя Тунгуска"),
+        (r'(?:норвеж\w*|норвег\w*|(?:\b|на\s+)банк[аеу]\s+\d+|\d+\s+банка\b)', "Норвежское море"),
+        (r'(?:(?:р\.?\s*|река\s+)ям[аеуы]\b)', "р. Яма"),
+    ]
+    for pat, wb_val in text_patterns:
+        if re.search(pat, text_low):
+            return wb_val
+
+    return "Не указан"
+
+def extract_coordinates(raw_text, waterbody_name):
+    """Извлекает координаты X:Y, квадрат или банку/яму для морских карт."""
+    if not raw_text:
+        return None
+
+    labeled_coords = re.search(r'(?:точка|координаты|коры|коорд|[📍📌🚩])\s*[:\-–]?\s*(\d{1,3}(?:\s*[\.:\-;]\s*|\s+)\d{1,3})', raw_text, re.IGNORECASE)
+    square_match = re.search(r'Квадрат\s*[:\-–]?\s*([A-ZА-Я0-9\-]+)', raw_text, re.IGNORECASE)
+    coords_match = re.search(r'\b(\d{1,3}\s*[:\-;]\s*\d{1,3})\b', raw_text)
+    dot_coords_match = re.search(r'\b(\d{2,3})\.(\d{2,3})\b', raw_text)
+
+    coordinates = None
+    if labeled_coords:
+        coordinates = re.sub(r'[\s\.:;\-]+', ':', labeled_coords.group(1).strip())
+    elif square_match:
+        coordinates = square_match.group(1).strip()
+    elif coords_match:
+        end_idx = coords_match.end()
+        following_text = raw_text[end_idx:end_idx+20].lower()
+        if any(w in following_text for w in ['серебр', 'монет', 'мест', 'дней', 'сек', 'мин', 'час', 'уровн', 'руб', 'мск']):
+            return None
+        coordinates = re.sub(r'\s*[:\-;]\s*', ':', coords_match.group(1).strip())
+    elif dot_coords_match:
+        end_idx = dot_coords_match.end()
+        following_text = raw_text[end_idx:end_idx+15].lower()
+        if any(w in following_text for w in ['кг', 'гр', 'г ', 'см', 'м ', 'сер', 'руб', 'мин', 'час']):
+            return None
+        coordinates = f"{dot_coords_match.group(1)}:{dot_coords_match.group(2)}"
+    elif waterbody_name in ("Норвежское море", "Ладожский архипелаг"):
+        sea_match = re.search(r'(?:(\d{2,3})\s*(?:м\s*)?(банка|яма)|(банка|яма)\s*(\d{2,3})\s*м?)', raw_text, re.IGNORECASE)
+        if sea_match:
+            if sea_match.group(1):
+                coordinates = f"{sea_match.group(1)} {sea_match.group(2).lower()}"
+            else:
+                coordinates = f"{sea_match.group(3).capitalize()} {sea_match.group(4)}м"
+        else:
+            return None
+    else:
+        return None
+
+    m_coord = re.match(r'^(\d+):(\d+)$', coordinates)
+    if m_coord:
+        cx, cy = int(m_coord.group(1)), int(m_coord.group(2))
+        if cx > 450 or cy > 650 or (cx < 10 and cy < 10):
+            return None
+
+    return coordinates
+
+def parse_post_to_spot(post_id, raw_text, timestamp, images_list, likes, views):
+    """Преобразует сырой пост ВК или Telegram в нормализованную карточку точки."""
+    if not raw_text:
+        return None
+
+    clean_description = clean_text(raw_text)
+    lower_clean_text = clean_description.lower()
+
+    if any(word in lower_clean_text for word in SPAM_WORDS):
+        return None
+
+    waterbody_name = detect_waterbody(raw_text)
+    if waterbody_name == "Не указан":
+        return None
+
+    coordinates = extract_coordinates(raw_text, waterbody_name)
+    if not coordinates:
+        return None
+
+    hashtags_text = " ".join(re.findall(r'#[a-zA-Zа-яА-ЯёЁ0-9_]+', raw_text))
+    tag_source_text = f"{lower_clean_text} {hashtags_text.lower()}"
+
+    spot_tag = "Обычная"
+    if any(word in tag_source_text for word in ["трофей", "троф", "трофе", "синяк", "синь", "голуб", "голубая", "звезд", "звёзд", "⭐"]):
+        spot_tag = "Трофей"
+    elif any(word in tag_source_text for word in ["фарм", "фар"]):
+        spot_tag = "Фарм"
+    elif any(word in tag_source_text for word in ["высед", "высе", "высиж"]):
+        spot_tag = "Высед"
+
+    return {
+        "id": post_id,
+        "timestamp": timestamp,
+        "date": datetime.fromtimestamp(timestamp).strftime('%d.%m.%Y'),
+        "waterbody": waterbody_name,
+        "tag": spot_tag,
+        "coordinates": coordinates,
+        "description": clean_description,
+        "images": images_list[:8],
+        "likes": likes,
+        "views": views
+    }
+
+def write_clean_sitemap(sitemap_file="sitemap.xml"):
+    """Генерирует чистый актуальный sitemap.xml только для канонических страниц."""
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://rr4spots.github.io/</loc>
+    <lastmod>{today_iso}</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://rr4spots.github.io/policy.html</loc>
+    <lastmod>2026-04-06T00:00:00Z</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://rr4spots.github.io/terms.html</loc>
+    <lastmod>2026-04-06T00:00:00Z</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>
+"""
+    with open(sitemap_file, "w", encoding="utf-8") as f:
+        f.write(xml_content)
+    print(f"Обновлён {sitemap_file} ({today_iso}).")
 
 def norm_coords(c):
     if not c:
@@ -305,287 +497,141 @@ def parse_vk():
                             continue
 
                         raw_text = post.get("text", "")
-                        if not raw_text: continue
-
-                        clean_description = clean_text(raw_text)
-                        lower_clean_text = clean_description.lower()
-
-                        spam_words = [
-                            "розыгрыш", "призовое место", "призовые места", "магазина", "барахолка", 
-                            "купить", "промокод", "скидка", "скидки", "рублей", "руб.", "купон", 
-                            "портмоне", "кожа", "пошив", "доставка", "турнир", "кубок", "новое видео", 
-                            "лайт аккаунт", "youtube", "rutube", "boosty", "бусти", "перезагрузка сервера", 
-                            "профилактические работы", "технические работы", "праздничном стриме",
-                            "на стрим", "на стриме", "приглашают на стрим", "приглашают тебя на стрим", 
-                            "начало в", "стрим!"
-                        ]
-                        if any(word in lower_clean_text for word in spam_words):
-                            continue
-
-                        spot_tag = "Обычная"
-                        if any(word in lower_clean_text for word in ["трофей", "троф", "трофе", "синяк", "синь", "голуб", "голубая","звезд", "звёзд","⭐"]):
-                            spot_tag = "Трофей"
-                        elif any(word in lower_clean_text for word in ["фарм", "фар"]):
-                            spot_tag = "Фарм"
-                        elif any(word in lower_clean_text for word in ["высед", "высе", "высиж"]):
-                            spot_tag = "Высед"
-
-                        # Координаты: сначала ищем явные маркеры точки
-                        labeled_coords = re.search(r'(?:точка|координаты|коры|[📍📌])\s*[:\-–]?\s*(\d{1,3}\s*[\.:\-;]\s*\d{1,3})', raw_text, re.IGNORECASE)
-                        square_match = re.search(r'Квадрат:\s*([A-ZА-Я0-9\-]+)', raw_text, re.IGNORECASE)
-                        coords_match = re.search(r'\b(\d{1,3}\s*[:\-;]\s*\d{1,3})\b', raw_text)
-
-                        if labeled_coords:
-                            coordinates = re.sub(r'\s*[\.:\-;]\s*', ':', labeled_coords.group(1).strip())
-                        elif square_match:
-                            coordinates = square_match.group(1).strip()
-                        elif coords_match:
-                            # Исключаем диапазоны серебра, мест, дней, времени (500-700 сер, 6-30 место, 3-5 дней)
-                            end_idx = coords_match.end()
-                            following_text = raw_text[end_idx:end_idx+20].lower()
-                            if any(w in following_text for w in ['серебр', 'монет', 'мест', 'дней', 'сек', 'мин', 'час', 'уровн', 'руб', 'мск']):
-                                continue
-                            coordinates = re.sub(r'\s*[:\-;]\s*', ':', coords_match.group(1).strip())
-                        else:
-                            continue 
-
-                        # Валидация разумных границ координат
-                        m_coord = re.match(r'^(\d+):(\d+)$', coordinates)
-                        if m_coord:
-                            cx, cy = int(m_coord.group(1)), int(m_coord.group(2))
-                            if cx > 450 or cy > 650 or (cx < 10 and cy < 10):
-                                continue
-
-                        waterbody_name = "Не указан"
-                        wb_match = re.search(r'Водо[её]м:\s*([^|\n\r]+)', raw_text, re.IGNORECASE)
-                        if wb_match:
-                            wb_temp = wb_match.group(1).strip()
-                            wb_temp = re.sub(r'@[a-zA-Z0-9_]+', '', wb_temp)
-                            wb_temp = re.sub(r'#[a-zA-Zа-яА-ЯёЁ0-9_]+', '', wb_temp).strip()
-                            if wb_temp and wb_temp != "-" and len(wb_temp) > 1 and not any(x in wb_temp.lower() for x in ["водоем", "не указан"]):
-                                waterbody_name = wb_temp
-                        
-                        if waterbody_name == "Не указан":
-                            tags = re.findall(r'#([a-zа-яё0-9_]+)', raw_text.lower())
-                            ignore_tags = ['трофей', 'фарм', 'гайд', 'сборка', 'вопрос', 'местаклева', 'рр4', 'rr4', 'rf4', 'pp4', 'pp4farmtrof', 'rr4pepper', 'pp4wikipedia', 'psixgamerr4', 'mut9iulive', 'rf4crazyft', 'crazyft', 'rr4trophy']
-                            for tag in tags:
-                                tag = tag.replace('rf4_', '').replace('pp4_', '').replace('rr4_', '')
-                                if tag not in ignore_tags:
-                                    waterbody_name = tag
-                                    break
-                        
-                        waterbody_name = normalize_wb(waterbody_name)
-                        # Точка ОБЯЗАТЕЛЬНО должна принадлежать реальному водоёму
-                        if waterbody_name == "Не указан":
+                        if not raw_text:
                             continue
 
                         images_list = []
-                        attachments = post.get("attachments", [])
-                        for att in attachments:
-                            if att["type"] == "photo":
+                        for att in post.get("attachments", []):
+                            if att.get("type") == "photo":
                                 sizes = att["photo"]["sizes"]
                                 best_photo = max(sizes, key=lambda x: x["width"])
                                 images_list.append(best_photo["url"])
 
-                        timestamp = post.get("date", 0)
-                        date_str = datetime.fromtimestamp(timestamp).strftime('%d.%m.%Y')
-
-                        spot = {
-                            "id": post_id,
-                            "timestamp": timestamp,
-                            "date": date_str,
-                            "waterbody": waterbody_name,
-                            "tag": spot_tag,
-                            "coordinates": coordinates,
-                            "description": clean_description,
-                            "images": images_list,
-                            "likes": post.get("likes", {}).get("count", 0),
-                            "views": post.get("views", {}).get("count", 0)
-                        }
-                        
-                        old_spots[post_id] = spot
-                        new_posts_found += 1
+                        spot = parse_post_to_spot(
+                            post_id=post_id,
+                            raw_text=raw_text,
+                            timestamp=post.get("date", 0),
+                            images_list=images_list,
+                            likes=post.get("likes", {}).get("count", 0),
+                            views=post.get("views", {}).get("count", 0),
+                        )
+                        if spot:
+                            old_spots[post_id] = spot
+                            new_posts_found += 1
                         
                 except Exception as e:
                     print(f"Ошибка парсинга VK ({group}): {e}")
                     
         print(f"\nВсего добавлено новых точек из ВК: {new_posts_found}")
 
-    # --- Парсинг открытых Telegram каналов (Crazy F&T, RussianFishRR4) ---
+    # --- Парсинг открытых Telegram каналов ---
     print("\n--- Парсинг открытых Telegram каналов ---")
     tg_chan_posts = 0
     tg_headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
     }
-    spam_words_tg = [
-        "розыгрыш", "призовое место", "призовые места", "магазина", "барахолка", 
-        "купить", "промокод", "скидка", "скидки", "рублей", "руб.", "купон", 
-        "портмоне", "кожа", "пошив", "доставка", "турнир", "кубок", "новое видео", 
-        "лайт аккаунт", "youtube", "rutube", "boosty", "бусти", "перезагрузка сервера", 
-        "профилактические работы", "технические работы", "праздничном стриме",
-        "на стрим", "на стриме", "приглашают на стрим", "приглашают тебя на стрим", 
-        "начало в", "стрим!"
-    ]
-    ignore_tags_tg = [
-        'трофей', 'фарм', 'гайд', 'сборка', 'вопрос', 'местаклева', 'рр4', 'rr4', 
-        'rf4', 'pp4', 'pp4farmtrof', 'rr4pepper', 'pp4wikipedia', 'psixgamerr4', 
-        'mut9iulive', 'rf4crazyft', 'crazyft', 'rr4trophy', 'russianfishrr4'
-    ]
 
     for ch in TG_CHANNELS:
         print(f"Парсинг Telegram канала: {ch}")
-        try:
-            time.sleep(1)
-            tg_channel_url = f"https://t.me/s/{ch}"
-            resp = requests.get(tg_channel_url, headers=tg_headers, timeout=12)
-            if not resp.ok:
-                print(f"[-] Ошибка загрузки t.me/s/{ch}: HTTP {resp.status_code}")
-                continue
+        before_id = None
+        for page_idx in range(4):
+            try:
+                time.sleep(1)
+                tg_channel_url = f"https://t.me/s/{ch}" + (f"?before={before_id}" if before_id else "")
+                resp = requests.get(tg_channel_url, headers=tg_headers, timeout=12)
+                if not resp.ok:
+                    print(f"[-] Ошибка загрузки {tg_channel_url}: HTTP {resp.status_code}")
+                    break
 
-            page_html = resp.text
-            msg_blocks = re.split(r'<div class="tgme_widget_message_wrap', page_html)
+                page_html = resp.text
+                msg_blocks = re.split(r'<div class="tgme_widget_message_wrap', page_html)
+                if len(msg_blocks) <= 1:
+                    break
 
-            for block in msg_blocks[1:]:
-                m_post = re.search(r'data-post="([^"]+)"', block)
-                if not m_post:
-                    continue
-                post_slug = m_post.group(1).replace('/', '_')
-                post_id = f"tg_{post_slug}"
+                min_msg_num = None
+                all_seen = True
 
-                # Дата публикации
-                m_time = re.search(r'<time datetime="([^"]+)"', block)
-                if m_time:
-                    try:
-                        iso_val = m_time.group(1).replace('Z', '+00:00')
-                        dt = datetime.fromisoformat(iso_val)
-                        timestamp = int(dt.timestamp())
-                        date_str = dt.strftime('%d.%m.%Y')
-                    except Exception:
+                for block in msg_blocks[1:]:
+                    m_post = re.search(r'data-post="([^"]+)"', block)
+                    if not m_post:
+                        continue
+                    raw_slug = m_post.group(1)
+                    if '/' in raw_slug:
+                        try:
+                            num = int(raw_slug.rsplit('/', 1)[1])
+                            if min_msg_num is None or num < min_msg_num:
+                                min_msg_num = num
+                        except ValueError:
+                            pass
+
+                    post_slug = raw_slug.replace('/', '_')
+                    post_id = f"tg_{post_slug}"
+
+                    m_time = re.search(r'<time datetime="([^"]+)"', block)
+                    if m_time:
+                        try:
+                            iso_val = m_time.group(1).replace('Z', '+00:00')
+                            dt = datetime.fromisoformat(iso_val)
+                            timestamp = int(dt.timestamp())
+                        except Exception:
+                            timestamp = int(time.time())
+                    else:
                         timestamp = int(time.time())
-                        date_str = datetime.now().strftime('%d.%m.%Y')
-                else:
-                    timestamp = int(time.time())
-                    date_str = datetime.now().strftime('%d.%m.%Y')
 
-                # Просмотры
-                m_views = re.search(r'class="tgme_widget_message_views">([^<]+)<', block)
-                views_count = parse_tg_views(m_views.group(1)) if m_views else 150
+                    m_views = re.search(r'class="tgme_widget_message_views">([^<]+)<', block)
+                    views_count = parse_tg_views(m_views.group(1)) if m_views else 150
 
-                if post_id in old_spots:
-                    if timestamp > time.time() - 7 * 86400:
-                        old_spots[post_id]["views"] = views_count
-                    continue
-
-                # Текст поста
-                m_text = re.search(r'<div class="tgme_widget_message_text js-message_text"[^>]*>(.*?)</div>', block, re.DOTALL)
-                if not m_text:
-                    continue
-
-                raw_html_text = m_text.group(1)
-                raw_html_text = re.sub(r'<br\s*/?>', '\n', raw_html_text)
-                raw_html_text = re.sub(r'<[^>]+>', '', raw_html_text)
-                raw_text = html.unescape(raw_html_text).strip()
-                if not raw_text:
-                    continue
-
-                clean_description = clean_text(raw_text)
-                lower_clean_text = clean_description.lower()
-
-                if any(word in lower_clean_text for word in spam_words_tg):
-                    continue
-
-                spot_tag = "Обычная"
-                if any(word in lower_clean_text for word in ["трофей", "троф", "трофе", "синяк", "синь", "голуб", "голубая","звезд", "звёзд","⭐"]):
-                    spot_tag = "Трофей"
-                elif any(word in lower_clean_text for word in ["фарм", "фар"]):
-                    spot_tag = "Фарм"
-                elif any(word in lower_clean_text for word in ["высед", "высе", "высиж"]):
-                    spot_tag = "Высед"
-
-                # Координаты
-                labeled_coords = re.search(r'(?:точка|координаты|коры|[📍📌])\s*[:\-–]?\s*(\d{1,3}\s*[\.:\-;]\s*\d{1,3})', raw_text, re.IGNORECASE)
-                square_match = re.search(r'Квадрат:\s*([A-ZА-Я0-9\-]+)', raw_text, re.IGNORECASE)
-                coords_match = re.search(r'\b(\d{1,3}\s*[:\-;]\s*\d{1,3})\b', raw_text)
-
-                if labeled_coords:
-                    coordinates = re.sub(r'\s*[\.:\-;]\s*', ':', labeled_coords.group(1).strip())
-                elif square_match:
-                    coordinates = square_match.group(1).strip()
-                elif coords_match:
-                    end_idx = coords_match.end()
-                    following_text = raw_text[end_idx:end_idx+20].lower()
-                    if any(w in following_text for w in ['серебр', 'монет', 'мест', 'дней', 'сек', 'мин', 'час', 'уровн', 'руб', 'мск']):
-                        continue
-                    coordinates = re.sub(r'\s*[:\-;]\s*', ':', coords_match.group(1).strip())
-                else:
-                    continue
-
-                # Валидация разумных границ координат
-                m_coord = re.match(r'^(\d+):(\d+)$', coordinates)
-                if m_coord:
-                    cx, cy = int(m_coord.group(1)), int(m_coord.group(2))
-                    if cx > 450 or cy > 650 or (cx < 10 and cy < 10):
+                    if post_id in old_spots:
+                        if timestamp > time.time() - 7 * 86400:
+                            old_spots[post_id]["views"] = views_count
                         continue
 
-                # Водоём
-                waterbody_name = "Не указан"
-                wb_match = re.search(r'Водо[её]м:\s*([^|\n\r]+)', raw_text, re.IGNORECASE)
-                if wb_match:
-                    wb_temp = wb_match.group(1).strip()
-                    wb_temp = re.sub(r'@[a-zA-Z0-9_]+', '', wb_temp)
-                    wb_temp = re.sub(r'#[a-zA-Zа-яА-ЯёЁ0-9_]+', '', wb_temp).strip()
-                    if wb_temp and wb_temp != "-" and len(wb_temp) > 1 and not any(x in wb_temp.lower() for x in ["водоем", "не указан"]):
-                        waterbody_name = wb_temp
+                    all_seen = False
 
-                if waterbody_name == "Не указан":
-                    tags = re.findall(r'#([a-zа-яё0-9_]+)', raw_text.lower())
-                    for tag in tags:
-                        tag = tag.replace('rf4_', '').replace('pp4_', '').replace('rr4_', '')
-                        if tag not in ignore_tags_tg:
-                            waterbody_name = tag
-                            break
+                    m_text = re.search(r'<div class="tgme_widget_message_text js-message_text"[^>]*>(.*?)</div>', block, re.DOTALL)
+                    if not m_text:
+                        continue
 
-                waterbody_name = normalize_wb(waterbody_name)
-                if waterbody_name == "Не указан":
-                    continue
+                    raw_html_text = m_text.group(1)
+                    raw_html_text = re.sub(r'<br\s*/?>', '\n', raw_html_text)
+                    raw_html_text = re.sub(r'<[^>]+>', '', raw_html_text)
+                    raw_text = html.unescape(raw_html_text).strip()
+                    if not raw_text:
+                        continue
 
-                # Фотографии: забираем строго полноразмерные скриншоты постов (HD 1280px),
-                # исключая любые мелкие аватарки или иконки интерфейса
-                images_list = []
-                photo_wraps = re.findall(r'<(?:a|i)[^>]+class="[^"]*(?:tgme_widget_message_photo_wrap|tgme_widget_message_video_thumb)[^"]*"[^>]+>', block)
-                for wrap in photo_wraps:
-                    m_url = re.search(r'background-image:url\([\'"]?(https?://[^\'")\s]+)[\'"]?\)', wrap)
-                    if m_url:
-                        u = m_url.group(1)
-                        if u not in images_list:
-                            images_list.append(u)
+                    # Фотографии: строго полноразмерные скриншоты постов (HD 1280px)
+                    images_list = []
+                    photo_wraps = re.findall(r'<(?:a|i)[^>]+class="[^"]*(?:tgme_widget_message_photo_wrap|tgme_widget_message_video_thumb)[^"]*"[^>]+>', block)
+                    for wrap in photo_wraps:
+                        m_url = re.search(r'background-image:url\([\'"]?(https?://[^\'")\s]+)[\'"]?\)', wrap)
+                        if m_url and m_url.group(1) not in images_list:
+                            images_list.append(m_url.group(1))
 
-                # Запасной вариант, если структура изменилась
-                if not images_list:
-                    raw_bg_imgs = re.findall(r'background-image:url\([\'"]?(https?://cdn[^\'")\s]+)[\'"]?\)', block)
-                    for u in raw_bg_imgs:
-                        if u not in images_list:
-                            images_list.append(u)
+                    if not images_list:
+                        raw_bg_imgs = re.findall(r'background-image:url\([\'"]?(https?://cdn[^\'")\s]+)[\'"]?\)', block)
+                        for u in raw_bg_imgs:
+                            if u not in images_list:
+                                images_list.append(u)
 
-                images_list = images_list[:8]
+                    spot = parse_post_to_spot(
+                        post_id=post_id,
+                        raw_text=raw_text,
+                        timestamp=timestamp,
+                        images_list=images_list,
+                        likes=max(15, int(views_count * 0.04)),
+                        views=views_count,
+                    )
+                    if spot:
+                        old_spots[post_id] = spot
+                        tg_chan_posts += 1
 
-                spot = {
-                    "id": post_id,
-                    "timestamp": timestamp,
-                    "date": date_str,
-                    "waterbody": waterbody_name,
-                    "tag": spot_tag,
-                    "coordinates": coordinates,
-                    "description": clean_description,
-                    "images": images_list,
-                    "likes": max(15, int(views_count * 0.04)),
-                    "views": views_count
-                }
-                old_spots[post_id] = spot
-                tg_chan_posts += 1
+                if not min_msg_num or (page_idx > 0 and all_seen) or min_msg_num <= 1:
+                    break
+                before_id = min_msg_num
 
-        except Exception as e:
-            print(f"[-] Предупреждение парсинга Telegram ({ch}): {e}")
+            except Exception as e:
+                print(f"[-] Предупреждение парсинга Telegram ({ch}): {e}")
+                break
 
     print(f"Всего добавлено новых точек из открытых Telegram каналов: {tg_chan_posts}")
 
@@ -658,9 +704,11 @@ def parse_vk():
     clean_spots = clean_spots[:3000]
 
     with open(spots_file, 'w', encoding='utf-8') as f:
-        json.dump(clean_spots, f, ensure_ascii=False, indent=2)
+        json.dump(clean_spots, f, ensure_ascii=False, separators=(',', ':'))
         
     print(f"Готово! В базе {spots_file} сейчас {len(clean_spots)} уникальных точек.")
+
+    write_clean_sitemap()
 
     try:
         import calculate_verified
