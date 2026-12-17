@@ -8,16 +8,15 @@ from datetime import datetime, timezone
 
 VK_TOKEN = os.environ.get("VK_TOKEN")
 
-# Список качественных активных групп ВК по РР4 (БЕЗ rf4map, без мертвых пабликов):
+# Список качественных активных групп ВК по РР4 (БЕЗ rf4map, без МитяйLive, без мертвых пабликов):
 VK_GROUPS = [
     "rr4pepper",       # Перчик РР4 (крупнейшее активное сообщество)
     "pp4wikipedia",    # Википедия рыболова (148k+ участников, десятки постов в день)
     "rr4mestakleva",   # Места клёва РР4 (ежедневные отчёты)
     "marolinik",       # Marolinik (ежедневные отчёты со сборками и 3-6 фото)
     "nastena_k25",     # Записки ведьмы РР4 Nastena_k25 (6-9+ постов в день)
-    "psixgamerr4",     # Psix Game (периодические точки через API)
-    "mityailive",      # МитяйLive (новая группа)
-    "mut9iulive"       # МитяйLive (архивные посты)
+    "sirkazimir",      # Русская Рыбалка 4 ★ Sir Kazimir (активные отчёты с чистыми скриншотами)
+    "psixgamerr4"      # Psix Game (периодические точки через API)
 ]
 
 # Открытые каналы Telegram по РР4 для парсинга через публичное веб-зеркало (t.me/s/...):
@@ -25,7 +24,8 @@ TG_CHANNELS = [
     "rf4crazyft",          # Crazy F&T (~10.7 постов/день)
     "RussianFishRR4",      # ВСЕ Точки клёва РР4 (~12.4 постов/день)
     "Russian_FishRR4",     # Русская рыбалка Точки клёва (~9.1 постов/день)
-    "RF4_Vkluchite_klev"   # Включите клёв! (~9.0 постов/день, каждый час)
+    "RF4_Vkluchite_klev",  # Включите клёв! (~9.0 постов/день, каждый час)
+    "hanzzo_rr4"           # Hanzzo RR4 (десятки свежих точек ежедневно)
 ]
 
 SPAM_WORDS = [
@@ -43,7 +43,7 @@ IGNORE_TAGS = {
     'rf4', 'pp4', 'pp4farmtrof', 'rr4pepper', 'pp4wikipedia', 'psixgamerr4',
     'mut9iulive', 'mityailive', 'rf4crazyft', 'crazyft', 'rr4trophy',
     'russianfishrr4', 'russian_fishrr4', 'rf4_vkluchite_klev', 'marolinik',
-    'nastena_k25', 'русскаярыбалка4', 'рыбалка', 'точкиклева'
+    'nastena_k25', 'sirkazimir', 'hanzzo_rr4', 'русскаярыбалка4', 'рыбалка', 'точкиклева'
 }
 
 def parse_tg_views(val):
@@ -453,10 +453,11 @@ def parse_vk():
             with open(spots_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
                 for spot in data:
-                    # Полностью игнорируем любые точки rf4map
-                    if not spot.get('id', '').startswith('rf4map'):
-                        old_spots[spot['id']] = spot
-            print(f"Загружено из базы: {len(old_spots)} старых точек (без rf4map).")
+                    # Полностью игнорируем любые точки rf4map и МитяйLive (огромные водяные знаки)
+                    sid = str(spot.get('id', ''))
+                    if not sid.startswith(('rf4map', 'mityailive', 'mut9iulive')):
+                        old_spots[sid] = spot
+            print(f"Загружено из базы: {len(old_spots)} старых точек (без rf4map и mityailive).")
         except Exception as e:
             print(f"Ошибка чтения старой базы: {e}")
 

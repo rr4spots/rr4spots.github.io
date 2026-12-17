@@ -1392,13 +1392,14 @@
         function normalizeAndSortSpots(list) {
             const filtered = list.filter(s => {
                 if (!s) return false;
-                if (s.id === 'tg_feef46abbe17' || s.id === 'tg_8c5c9204bbee' || s.id === 'tg_0ebfa0d0f760' || s.coordinates === '1' || s.coordinates === 'wdad' || String(s.id).startsWith('ft_')) {
+                const sid = String(s.id || '');
+                if (sid === 'tg_feef46abbe17' || sid === 'tg_8c5c9204bbee' || sid === 'tg_0ebfa0d0f760' || s.coordinates === '1' || s.coordinates === 'wdad' || sid.startsWith('ft_') || sid.startsWith('mityailive_') || sid.startsWith('mut9iulive_')) {
                     return false;
                 }
                 const wb = s.waterbody || "";
                 if (!wb || wb === "Не указан" || wb.toLowerCase() === "видео") return false;
                 const desc = (s.description || "").toLowerCase();
-                if (desc.includes("новое видео") || desc.includes("лайт аккаунт") || desc.includes("портмоне") || desc.includes("кубок большого медведя") || desc.includes("на стрим") || desc.includes("приглашают")) return false;
+                if (desc.includes("новое видео") || desc.includes("лайт аккаунт") || desc.includes("портмоне") || desc.includes("кубок большого медведя") || desc.includes("на стрим") || desc.includes("приглашают") || desc.includes("митяй") || desc.includes("не воруй посты")) return false;
                 if (["500:700", "6:30", "7:43", "3:5", "302:4", "18:00", "19:00", "01:00", "09:10"].includes(s.coordinates)) return false;
                 return true;
             });
@@ -1499,8 +1500,8 @@
             try {
                 const cached = await getCachedSpots();
                 if (cached && Array.isArray(cached) && cached.length > 0) {
-                    allSpots = cached;
-                    cachedHeadKey = `${cached[0]?.id || ''}_${cached.length}`;
+                    allSpots = normalizeAndSortSpots(cached);
+                    cachedHeadKey = `${allSpots[0]?.id || ''}_${allSpots.length}`;
                     renderSpots(true);
                     checkSharedSpot();
                     hasLoadedFromCache = true;
