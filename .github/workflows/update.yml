@@ -3,7 +3,7 @@ name: Auto Update Spots
 on:
   schedule:
     - cron: '0 */3 * * *' # Запускать каждые 30 минут
-  workflow_dispatch: # Позволяет запустить вручную кнопкой
+  workflow_dispatch: 
 
 jobs:
   update-data:
@@ -32,6 +32,6 @@ jobs:
         run: |
           git config --global user.name "Auto-Updater"
           git config --global user.email "bot@example.com"
-          git add spots.json verified.json
+          git add spots.json verified.json sitemap.xml vodoemy/
           git commit -m "Автоматическое обновление точек" || echo "Нет новых точек"
           git push
