@@ -19,14 +19,35 @@ VK_GROUPS = [
     "psixgamerr4"      # Psix Game (периодические точки через API)
 ]
 
-# Открытые каналы Telegram по РР4 для парсинга через публичное веб-зеркало (t.me/s/...):
-TG_CHANNELS = [
-    "rf4crazyft",          # Crazy F&T (~10.7 постов/день)
-    "RussianFishRR4",      # ВСЕ Точки клёва РР4 (~12.4 постов/день)
-    "Russian_FishRR4",     # Русская рыбалка Точки клёва (~9.1 постов/день)
-    "RF4_Vkluchite_klev",  # Включите клёв! (~9.0 постов/день, каждый час)
-    "hanzzo_rr4"           # Hanzzo RR4 (десятки свежих точек ежедневно)
-]
+# Открытые каналы Telegram отключены: cdn*.telesco.pe недоступен в РФ без VPN
+TG_CHANNELS = []
+
+BLOCKED_ID_PREFIXES = (
+    "rf4map",
+    "mityailive",
+    "mut9iulive",
+    "tg_rf4crazyft",
+    "tg_russianfishrr4",
+    "tg_russian_fishrr4",
+    "tg_rf4_vkluchite_klev",
+    "tg_hanzzo_rr4",
+)
+
+def filter_and_sort_images(images):
+    """Удаляет недоступные в РФ ссылки Telegram CDN и ставит фото ВК (userapi.com) первыми."""
+    clean = []
+    seen = set()
+    for u in (images or []):
+        if not isinstance(u, str) or not u.startswith(("https://", "http://")):
+            continue
+        low = u.lower()
+        if "telesco.pe" in low or "telegram.org" in low:
+            continue
+        if u not in seen:
+            seen.add(u)
+            clean.append(u)
+    clean.sort(key=lambda u: 0 if ("userapi.com" in u.lower() or "vkuserphoto" in u.lower()) else 1)
+    return clean[:8]
 
 SPAM_WORDS = [
     "розыгрыш", "призовое место", "призовые места", "барахолка",
@@ -228,33 +249,9 @@ def parse_post_to_spot(post_id, raw_text, timestamp, images_list, likes, views):
     }
 
 def write_clean_sitemap(sitemap_file="sitemap.xml"):
-    """Генерирует чистый актуальный sitemap.xml только для канонических страниц."""
-    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://rr4spots.github.io/</loc>
-    <lastmod>{today_iso}</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://rr4spots.github.io/policy.html</loc>
-    <lastmod>2026-04-06T00:00:00Z</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://rr4spots.github.io/terms.html</loc>
-    <lastmod>2026-04-06T00:00:00Z</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-</urlset>
-"""
-    with open(sitemap_file, "w", encoding="utf-8") as f:
-        f.write(xml_content)
-    print(f"Обновлён {sitemap_file} ({today_iso}).")
+    """Генерирует актуальный sitemap.xml для главной, страниц водоёмов и правовых страниц."""
+    import generate_pages
+    generate_pages.write_full_sitemap(sitemap_file)
 
 def norm_coords(c):
     if not c:
@@ -354,20 +351,15 @@ def get_image_key(url):
     return parts[-1] if parts else u
 
 def merge_two_spots(spot1, spot2):
-    # Объединяем уникальные изображения (до 8 лучших фото)
+    # Объединяем уникальные рабочие изображения (без Telegram CDN, до 8 лучших фото)
     merged_images = []
     seen_imgs = set()
-    for img in spot1.get('images', []):
+    for img in filter_and_sort_images(list(spot1.get('images', [])) + list(spot2.get('images', []))):
         k = get_image_key(img)
         if k and k not in seen_imgs:
             seen_imgs.add(k)
             merged_images.append(img)
-    for img in spot2.get('images', []):
-        k = get_image_key(img)
-        if k and k not in seen_imgs:
-            seen_imgs.add(k)
-            merged_images.append(img)
-    merged_images = merged_images[:8]
+    merged_images = filter_and_sort_images(merged_images)
 
     # Выбираем более полное описание
     d1 = spot1.get('description', '').strip()
@@ -453,11 +445,16 @@ def parse_vk():
             with open(spots_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
                 for spot in data:
-                    # Полностью игнорируем любые точки rf4map и МитяйLive (огромные водяные знаки)
+                    # Игнорируем rf4map, МитяйLive и спарсенные Telegram-каналы (cdn*.telesco.pe недоступен в РФ)
                     sid = str(spot.get('id', ''))
-                    if not sid.startswith(('rf4map', 'mityailive', 'mut9iulive')):
-                        old_spots[sid] = spot
-            print(f"Загружено из базы: {len(old_spots)} старых точек (без rf4map и mityailive).")
+                    if sid.lower().startswith(BLOCKED_ID_PREFIXES):
+                        continue
+                    imgs = filter_and_sort_images(spot.get('images', []))
+                    if not imgs:
+                        continue
+                    spot['images'] = imgs
+                    old_spots[sid] = spot
+            print(f"Загружено из базы: {len(old_spots)} чистых точек (без rf4map, mityailive и ТГ-каналов).")
         except Exception as e:
             print(f"Ошибка чтения старой базы: {e}")
 
@@ -525,116 +522,10 @@ def parse_vk():
                     
         print(f"\nВсего добавлено новых точек из ВК: {new_posts_found}")
 
-    # --- Парсинг открытых Telegram каналов ---
-    print("\n--- Парсинг открытых Telegram каналов ---")
-    tg_chan_posts = 0
-    tg_headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
-    }
-
-    for ch in TG_CHANNELS:
-        print(f"Парсинг Telegram канала: {ch}")
-        before_id = None
-        for page_idx in range(4):
-            try:
-                time.sleep(1)
-                tg_channel_url = f"https://t.me/s/{ch}" + (f"?before={before_id}" if before_id else "")
-                resp = requests.get(tg_channel_url, headers=tg_headers, timeout=12)
-                if not resp.ok:
-                    print(f"[-] Ошибка загрузки {tg_channel_url}: HTTP {resp.status_code}")
-                    break
-
-                page_html = resp.text
-                msg_blocks = re.split(r'<div class="tgme_widget_message_wrap', page_html)
-                if len(msg_blocks) <= 1:
-                    break
-
-                min_msg_num = None
-                all_seen = True
-
-                for block in msg_blocks[1:]:
-                    m_post = re.search(r'data-post="([^"]+)"', block)
-                    if not m_post:
-                        continue
-                    raw_slug = m_post.group(1)
-                    if '/' in raw_slug:
-                        try:
-                            num = int(raw_slug.rsplit('/', 1)[1])
-                            if min_msg_num is None or num < min_msg_num:
-                                min_msg_num = num
-                        except ValueError:
-                            pass
-
-                    post_slug = raw_slug.replace('/', '_')
-                    post_id = f"tg_{post_slug}"
-
-                    m_time = re.search(r'<time datetime="([^"]+)"', block)
-                    if m_time:
-                        try:
-                            iso_val = m_time.group(1).replace('Z', '+00:00')
-                            dt = datetime.fromisoformat(iso_val)
-                            timestamp = int(dt.timestamp())
-                        except Exception:
-                            timestamp = int(time.time())
-                    else:
-                        timestamp = int(time.time())
-
-                    m_views = re.search(r'class="tgme_widget_message_views">([^<]+)<', block)
-                    views_count = parse_tg_views(m_views.group(1)) if m_views else 150
-
-                    if post_id in old_spots:
-                        if timestamp > time.time() - 7 * 86400:
-                            old_spots[post_id]["views"] = views_count
-                        continue
-
-                    all_seen = False
-
-                    m_text = re.search(r'<div class="tgme_widget_message_text js-message_text"[^>]*>(.*?)</div>', block, re.DOTALL)
-                    if not m_text:
-                        continue
-
-                    raw_html_text = m_text.group(1)
-                    raw_html_text = re.sub(r'<br\s*/?>', '\n', raw_html_text)
-                    raw_html_text = re.sub(r'<[^>]+>', '', raw_html_text)
-                    raw_text = html.unescape(raw_html_text).strip()
-                    if not raw_text:
-                        continue
-
-                    # Фотографии: строго полноразмерные скриншоты постов (HD 1280px)
-                    images_list = []
-                    photo_wraps = re.findall(r'<(?:a|i)[^>]+class="[^"]*(?:tgme_widget_message_photo_wrap|tgme_widget_message_video_thumb)[^"]*"[^>]+>', block)
-                    for wrap in photo_wraps:
-                        m_url = re.search(r'background-image:url\([\'"]?(https?://[^\'")\s]+)[\'"]?\)', wrap)
-                        if m_url and m_url.group(1) not in images_list:
-                            images_list.append(m_url.group(1))
-
-                    if not images_list:
-                        raw_bg_imgs = re.findall(r'background-image:url\([\'"]?(https?://cdn[^\'")\s]+)[\'"]?\)', block)
-                        for u in raw_bg_imgs:
-                            if u not in images_list:
-                                images_list.append(u)
-
-                    spot = parse_post_to_spot(
-                        post_id=post_id,
-                        raw_text=raw_text,
-                        timestamp=timestamp,
-                        images_list=images_list,
-                        likes=max(15, int(views_count * 0.04)),
-                        views=views_count,
-                    )
-                    if spot:
-                        old_spots[post_id] = spot
-                        tg_chan_posts += 1
-
-                if not min_msg_num or (page_idx > 0 and all_seen) or min_msg_num <= 1:
-                    break
-                before_id = min_msg_num
-
-            except Exception as e:
-                print(f"[-] Предупреждение парсинга Telegram ({ch}): {e}")
-                break
-
-    print(f"Всего добавлено новых точек из открытых Telegram каналов: {tg_chan_posts}")
+    # --- Парсинг открытых Telegram каналов отключён (telesco.pe недоступен в РФ) ---
+    if TG_CHANNELS:
+        print("\n--- Парсинг открытых Telegram каналов ---")
+        print(f"Каналов в очереди: {len(TG_CHANNELS)}")
 
     # --- Загрузка одобренных точек от пользователей из Telegram бота (@rr4spotsbot) ---
     print("\n--- Загрузка точек из Telegram бота (@rr4spotsbot) ---")
@@ -701,15 +592,29 @@ def parse_vk():
     # Строгая сортировка по timestamp убыванию (самые свежие даты всегда сверху)
     clean_spots.sort(key=lambda x: (int(x.get('timestamp') or 0)), reverse=True)
 
+    # Финальная зачистка картинок от Telegram CDN и точек без рабочих фото
+    final_spots = []
+    for s in clean_spots:
+        imgs = filter_and_sort_images(s.get('images', []))
+        if not imgs:
+            continue
+        s['images'] = imgs
+        final_spots.append(s)
+
     # Ограничиваем до 1000 самых свежих точек (~1 месяц по всем водоёмам) для быстрой загрузки с мобильных сетей
-    clean_spots = clean_spots[:1000]
+    clean_spots = final_spots[:1000]
 
     with open(spots_file, 'w', encoding='utf-8') as f:
         json.dump(clean_spots, f, ensure_ascii=False, separators=(',', ':'))
         
-    print(f"Готово! В базе {spots_file} сейчас {len(clean_spots)} уникальных точек.")
+    print(f"Готово! В базе {spots_file} сейчас {len(clean_spots)} уникальных точек с рабочими фото.")
 
-    write_clean_sitemap()
+    try:
+        import generate_pages
+        generate_pages.generate_waterbody_pages(clean_spots)
+        generate_pages.write_full_sitemap()
+    except Exception as e:
+        print(f"Ошибка generate_pages: {e}")
 
     try:
         import calculate_verified

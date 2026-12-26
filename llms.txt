@@ -1,20 +1,37 @@
 # RR4 Spots
 
-> Агрегатор актуальных точек клёва для игры «Русская Рыбалка 4» (РР4 / Russian Fishing 4): координаты, клипсы, глубины, сборки, наживки, приманки, трофеи и точки фарма серебра по всем 18 водоёмам игры. Обновление базы каждые 2 часа.
+> Агрегатор актуальных точек клёва для игры «Русская Рыбалка 4» (РР4 / Russian Fishing 4): координаты, клипсы, глубины, сборки, наживки, приманки, трофеи и точки фарма серебра по всем 18 водоёмам игры. Все фотографии загружаются напрямую с серверов ВКонтакте и работают в РФ без VPN.
 
 ## Основные страницы
 - [Главная страница и лента точек](https://rr4spots.github.io/): Фильтрация по водоёму, цели (Трофей, Фарм, Высед, Обычная точка) и поиску по рыбе или координатам, плюс блок «Проверенные точки» за последние 7 дней.
 - [Политика конфиденциальности](https://rr4spots.github.io/policy.html): Условия обработки обезличенной аналитики и cookie.
 - [Пользовательское соглашение](https://rr4spots.github.io/terms.html): Информационный статус фанатского проекта.
 
+## Страницы по водоёмам РР4
+- [оз. Комариное](https://rr4spots.github.io/vodoemy/komarinoe.html)
+- [оз. Лосиное](https://rr4spots.github.io/vodoemy/losinoe.html)
+- [р. Вьюнок](https://rr4spots.github.io/vodoemy/vyunok.html)
+- [оз. Старый Острог](https://rr4spots.github.io/vodoemy/stary-ostrog.html)
+- [р. Белая](https://rr4spots.github.io/vodoemy/belaya.html)
+- [оз. Куори](https://rr4spots.github.io/vodoemy/kuori.html)
+- [оз. Медвежье](https://rr4spots.github.io/vodoemy/medvezhye.html)
+- [р. Волхов](https://rr4spots.github.io/vodoemy/volhov.html)
+- [р. Северский Донец](https://rr4spots.github.io/vodoemy/seversky-donets.html)
+- [р. Сура](https://rr4spots.github.io/vodoemy/sura.html)
+- [Ладожское оз.](https://rr4spots.github.io/vodoemy/ladozhskoe.html)
+- [оз. Янтарное](https://rr4spots.github.io/vodoemy/yantarnoe.html)
+- [Ладожский архипелаг](https://rr4spots.github.io/vodoemy/ladozhsky-arkhipelag.html)
+- [р. Ахтуба](https://rr4spots.github.io/vodoemy/ahtuba.html)
+- [оз. Медное](https://rr4spots.github.io/vodoemy/mednoe.html)
+- [р. Нижняя Тунгуска](https://rr4spots.github.io/vodoemy/nizhnyaya-tunguska.html)
+- [р. Яма](https://rr4spots.github.io/vodoemy/yama.html)
+- [Норвежское море](https://rr4spots.github.io/vodoemy/norvezhskoe-more.html)
+
 ## Машиночитаемые данные
 - [База точек (JSON)](https://rr4spots.github.io/spots.json): Массив актуальных карточек точек (`id`, `timestamp`, `date`, `waterbody`, `tag`, `coordinates`, `description`, `images`, `likes`, `views`).
 - [Проверенные точки за 7 дней (JSON)](https://rr4spots.github.io/verified.json): Топ-3 точки по активности пользователей за последние 7 дней.
-- [Карта сайта (XML)](https://rr4spots.github.io/sitemap.xml): Актуальный список канонических URL.
-
-## Поддерживаемые водоёмы РР4
-оз. Комариное, оз. Лосиное, р. Вьюнок, оз. Старый Острог, р. Белая, оз. Куори, оз. Медвежье, р. Волхов, р. Северский Донец, р. Сура, Ладожское оз., оз. Янтарное, Ладожский архипелаг, р. Ахтуба, оз. Медное, р. Нижняя Тунгуска, р. Яма, Норвежское море.
+- [Карта сайта (XML)](https://rr4spots.github.io/sitemap.xml): Актуальный список всех 21 канонического URL.
 
 ## Обратная связь и добавление точек
-- Telegram-бот для отправки своих точек и сборок: https://t.me/rr4spotsbot
+- Бот для отправки своих точек и сборок: https://t.me/rr4spotsbot
 - Почта администрации: reqm321@gmail.com
