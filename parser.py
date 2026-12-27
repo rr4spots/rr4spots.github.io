@@ -13,9 +13,13 @@ VK_GROUPS = [
     "rr4pepper",       # Перчик РР4 (крупнейшее активное сообщество)
     "pp4wikipedia",    # Википедия рыболова (148k+ участников, десятки постов в день)
     "rr4mestakleva",   # Места клёва РР4 (ежедневные отчёты)
+    "rr4klevalka",     # Избранное | Точки клева рр4 (10.4k, чистые скрины)
+    "proektrr",        # Проект РР (3.6k, чистые скрины)
+    "rf4stat",         # rf4-stat (1.9k, чистые пользовательские отчёты)
     "marolinik",       # Marolinik (ежедневные отчёты со сборками и 3-6 фото)
     "nastena_k25",     # Записки ведьмы РР4 Nastena_k25 (6-9+ постов в день)
     "sirkazimir",      # Русская Рыбалка 4 ★ Sir Kazimir (активные отчёты с чистыми скриншотами)
+    "club236326700",   # makko07 (активные задания/точки с чистыми скриншотами)
     "psixgamerr4"      # Psix Game (периодические точки через API)
 ]
 
@@ -64,7 +68,8 @@ IGNORE_TAGS = {
     'rf4', 'pp4', 'pp4farmtrof', 'rr4pepper', 'pp4wikipedia', 'psixgamerr4',
     'mut9iulive', 'mityailive', 'rf4crazyft', 'crazyft', 'rr4trophy',
     'russianfishrr4', 'russian_fishrr4', 'rf4_vkluchite_klev', 'marolinik',
-    'nastena_k25', 'sirkazimir', 'hanzzo_rr4', 'русскаярыбалка4', 'рыбалка', 'точкиклева'
+    'nastena_k25', 'sirkazimir', 'hanzzo_rr4', 'rr4klevalka', 'proektrr',
+    'rf4stat', 'club236326700', 'нг2027задания', 'русскаярыбалка4', 'рыбалка', 'точкиклева'
 }
 
 def parse_tg_views(val):
@@ -125,6 +130,8 @@ def detect_waterbody(raw_text):
     tags = re.findall(r'#([a-zа-яё0-9_]+)', raw_text.lower())
     for tag in tags:
         clean_tag = tag.replace('rf4_', '').replace('pp4_', '').replace('rr4_', '')
+        if clean_tag == 'остро':
+            return "оз. Старый Острог"
         if clean_tag not in IGNORE_TAGS:
             norm = normalize_wb(clean_tag)
             if norm != "Не указан":
@@ -267,7 +274,7 @@ def clean_text(text):
         return ""
     # Удаляем любые внешние ссылки, каналы и домены
     text = re.sub(r'https?://\S+', '', text)
-    text = re.sub(r'(?:t\.me|vk\.com|vk\.me|vk\.ru|max\.ru|rf4-map\.ru|rf4stat\.ru)\S*', '', text, flags=re.IGNORECASE)
+    text = re.sub(r'(?:t\.me|vk\.com|vk\.me|vk\.ru|max\.ru|rf4-map\.ru|rf4stat\.ru|rf4-stat\.ru)\S*', '', text, flags=re.IGNORECASE)
     text = re.sub(r'@[a-zA-Z0-9_]+', '', text)
     text = re.sub(r'#[a-zA-Zа-яА-ЯёЁ0-9_]+', '', text)
     text = re.sub(r'[─—–\-]{3,}', '', text)
@@ -291,14 +298,21 @@ def clean_text(text):
         r'(?i)наша беседа[^\n\r]*',
         r'(?i)чат рыболовов[^\n\r]*',
         r'(?i)розыгрыш[^\n\r]*',
+        r'(?i)за каждый ваш правильно оформленный пост[^\n\r]*',
+        r'(?i)правила в закрепленном посте[^\n\r]*',
+        r'(?i)вк группа с точками клева[^\n\r]*',
+        r'(?i)русская рыбалка 4\s*/\s*точки кл[её]ва\s*/\s*makko07[^\n\r]*',
+        r'(?i)рр4\s*/\s*вся инфа\s*/\s*makko07[^\n\r]*',
+        r'(?i)чат\s*/\s*русская рыбалка 4\s*/\s*makko07[^\n\r]*',
+        r'(?i)от\s+сергея\s+колчина[^\n\r]*',
     ]
     for pat in promo_patterns:
         text = re.sub(pat, '', text)
 
     stop_words = [
-        "- Автор:", "Автор:", "ПРЕДЛОЖИТЬ ПОСТ", "ПОИСК ТОЧКИ", 
-        "БОЛЬШЕ ТОЧЕК", "СПАСИБО", "Условия:", "ПРЕДЛОЖИТЬ", 
-        "Понравился пост?", "Обновление игры"
+        "- Автор:", "Автор:", "ПРЕДЛОЖИТЬ ПОСТ", "ПОИСК ТОЧКИ",
+        "БОЛЬШЕ ТОЧЕК", "СПАСИБО", "Условия:", "ПРЕДЛОЖИТЬ",
+        "Понравился пост?", "Обновление игры", "❗️❗️❗️❗️❗️Внимание"
     ]
     for word in stop_words:
         if word in text:
